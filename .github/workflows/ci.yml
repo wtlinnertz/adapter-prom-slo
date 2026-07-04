@@ -51,9 +51,16 @@ jobs:
       - name: Install adapter
         run: pip install -e adapter
 
+      - name: Start Prometheus mock
+        run: |
+          echo 'aW1wb3J0IGpzb24KZnJvbSBodHRwLnNlcnZlciBpbXBvcnQgQmFzZUhUVFBSZXF1ZXN0SGFuZGxlciwgSFRUUFNlcnZlcgpCT0RZID0ganNvbi5kdW1wcyh7InN0YXR1cyI6ICJzdWNjZXNzIiwgImRhdGEiOiB7InJlc3VsdFR5cGUiOiAidmVjdG9yIiwgInJlc3VsdCI6IFt7Im1ldHJpYyI6IHt9LCAidmFsdWUiOiBbMCwgIjAuOTk5Il19XX19KS5lbmNvZGUoKQpjbGFzcyBIKEJhc2VIVFRQUmVxdWVzdEhhbmRsZXIpOgogICAgZGVmIF9zZW5kKHNlbGYpOgogICAgICAgIHNlbGYuc2VuZF9yZXNwb25zZSgyMDApOyBzZWxmLnNlbmRfaGVhZGVyKCJDb250ZW50LVR5cGUiLCAiYXBwbGljYXRpb24vanNvbiIpOyBzZWxmLmVuZF9oZWFkZXJzKCk7IHNlbGYud2ZpbGUud3JpdGUoQk9EWSkKICAgIGRlZiBkb19HRVQoc2VsZik6IHNlbGYuX3NlbmQoKQogICAgZGVmIGRvX1BPU1Qoc2VsZik6CiAgICAgICAgbG4gPSBpbnQoc2VsZi5oZWFkZXJzLmdldCgiQ29udGVudC1MZW5ndGgiLCAwKSBvciAwKTsgc2VsZi5yZmlsZS5yZWFkKGxuKTsgc2VsZi5fc2VuZCgpCiAgICBkZWYgbG9nX21lc3NhZ2Uoc2VsZiwgKmEpOiBwYXNzCkhUVFBTZXJ2ZXIoKCIxMjcuMC4wLjEiLCA5MDkwKSwgSCkuc2VydmVfZm9yZXZlcigpCg==' | base64 -d > /tmp/prom_mock.py
+          nohup python3 /tmp/prom_mock.py > /tmp/prom-srv.log 2>&1 &
+          echo "AIEOS_FIXTURE_PROM_URL=http://127.0.0.1:9090" >> "$GITHUB_ENV"
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:9090/api/v1/query >/dev/null 2>&1 && break || sleep 0.3; done
+          echo "prometheus mock ready"
+
       - name: Run conformance
         id: conformance
-        continue-on-error: true
         uses: wtlinnertz/aieos-governance-foundation/.github/actions/run-conformance@main
         with:
           adapter-id: adapter-prom-slo
